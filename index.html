@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة ضريبة الدخل للقطاع الخاص العراقي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F1E4;
+    --card:#FFFDF8;
+    --ink:#1E2A28;
+    --ink-soft:#54625E;
+    --seal:#0B5D52;
+    --seal-dark:#073F38;
+    --seal-tint:#E4EFEC;
+    --bronze:#A9762F;
+    --bronze-tint:#F3E9D6;
+    --line:#DED3BB;
+    --warn:#A63B2A;
+    --warn-bg:#F7E6E0;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(30,42,40,.06), 0 6px 20px rgba(30,42,40,.05);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 100% 0%, rgba(11,93,82,.05), transparent 45%),
+      radial-gradient(circle at 0% 100%, rgba(169,118,47,.06), transparent 40%);
+    color:var(--ink);
+    font-family:'IBM Plex Sans Arabic', sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:60px;
+  }
+  .display{font-family:'Cairo', sans-serif;}
+
+  /* ===== Letterhead ===== */
+  .letterhead{
+    padding:34px 20px 26px;
+    text-align:center;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(11,93,82,.04), transparent);
+  }
+  .letterhead .seal-mark{
+    width:52px;height:52px;border-radius:50%;
+    background:var(--seal);
+    display:flex;align-items:center;justify-content:center;
+    margin:0 auto 14px;
+    box-shadow:0 4px 14px rgba(11,93,82,.35);
+  }
+  .letterhead .seal-mark svg{width:26px;height:26px;stroke:#fff;}
+  .letterhead h1{
+    font-family:'Cairo', sans-serif;
+    font-weight:800;
+    font-size:22px;
+    margin:0 0 6px;
+    color:var(--seal-dark);
+  }
+  .letterhead p.tag{
+    margin:0;
+    color:var(--ink-soft);
+    font-size:14px;
+  }
+  .disclaimer{
+    max-width:640px;margin:16px auto 0;
+    background:var(--bronze-tint);
+    border:1px solid #E4D2A6;
+    color:#6B4E1B;
+    font-size:12.5px;
+    padding:10px 14px;
+    border-radius:10px;
+  }
+
+  .wrap{max-width:640px;margin:0 auto;padding:22px 16px 0;}
+
+  /* ===== Cards / Steps ===== */
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:20px;
+    margin-bottom:16px;
+  }
+  .step-label{
+    display:flex;align-items:center;gap:10px;
+    margin-bottom:12px;
+  }
+  .step-badge{
+    width:28px;height:28px;border-radius:50%;
+    background:var(--seal-tint);color:var(--seal-dark);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Cairo';font-weight:700;font-size:13px;
+    flex-shrink:0;
+  }
+  .step-label h2{font-size:15.5px;margin:0;font-family:'Cairo';font-weight:700;}
+
+  label.field-label{display:block;font-size:13.5px;font-weight:600;margin-bottom:6px;color:var(--ink);}
+  .field-hint{font-size:12.5px;color:var(--ink-soft);margin-top:6px;}
+
+  .input-money{position:relative;}
+  input[type="number"]{
+    width:100%;
+    font-family:'IBM Plex Sans Arabic';
+    font-size:17px;font-weight:600;
+    padding:12px 14px;
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    background:#fff;
+    color:var(--ink);
+    outline:none;
+    transition:border-color .15s;
+  }
+  input[type="number"]:focus{border-color:var(--seal);}
+  input[type="number"].error{border-color:var(--warn);}
+  .field-error{display:none;color:var(--warn);font-size:12.5px;margin-top:6px;font-weight:600;}
+  .field-error.show{display:block;}
+
+  .choice-row{display:flex;gap:10px;}
+  .choice-btn{
+    flex:1;
+    padding:12px 10px;
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    background:#fff;
+    font-family:'IBM Plex Sans Arabic';
+    font-size:14.5px;font-weight:600;
+    color:var(--ink-soft);
+    cursor:pointer;
+    transition:.15s;
+    text-align:center;
+  }
+  .choice-btn.active{
+    border-color:var(--seal);
+    background:var(--seal-tint);
+    color:var(--seal-dark);
+  }
+
+  #childrenField{display:none;margin-top:14px;}
+
+  /* ===== Ledger (signature element) ===== */
+  .ledger-card{padding:22px 18px;}
+  .ledger-title{
+    font-family:'Cairo';font-weight:800;font-size:16px;
+    margin:0 0 4px;color:var(--seal-dark);
+  }
+  .ledger-sub{font-size:12.5px;color:var(--ink-soft);margin-bottom:18px;}
+
+  .ledger{
+    position:relative;
+    padding-inline-end:26px;
+    margin:0;
+    list-style:none;
+  }
+  .ledger::before{
+    content:"";
+    position:absolute;
+    inset-inline-end:9px;
+    top:6px;bottom:6px;
+    width:1.5px;
+    background:repeating-linear-gradient(var(--line), var(--line) 4px, transparent 4px, transparent 8px);
+  }
+  .ledger li{
+    position:relative;
+    padding-inline-end:30px;
+    margin-bottom:18px;
+  }
+  .ledger li:last-child{margin-bottom:0;}
+  .ledger li::before{
+    content:"";
+    position:absolute;
+    inset-inline-end:4px;top:3px;
+    width:11px;height:11px;border-radius:50%;
+    background:var(--card);
+    border:2px solid var(--seal);
+  }
+  .ledger li.deduct::before{border-color:var(--bronze);}
+  .ledger li.result::before{border-color:var(--seal-dark);background:var(--seal-dark);}
+
+  .ledger-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
+  .ledger-row .lbl{font-size:13.5px;color:var(--ink-soft);font-weight:500;}
+  .ledger-row .val{
+    font-family:'Cairo';font-weight:700;font-size:15.5px;
+    white-space:nowrap;
+    color:var(--ink);
+  }
+  .ledger li.deduct .val{color:var(--bronze);}
+  .ledger li.deduct .val::before{content:"− ";}
+  .ledger li.result .val{color:var(--seal-dark);font-size:16.5px;}
+
+  .help-toggle{
+    background:none;border:none;cursor:pointer;
+    color:var(--ink-soft);
+    font-size:12px;
+    width:18px;height:18px;border-radius:50%;
+    border:1px solid var(--line);
+    line-height:1;
+    padding:0;
+    margin-inline-start:6px;
+    flex-shrink:0;
+  }
+  .help-text{
+    display:none;
+    font-size:12px;color:var(--ink-soft);
+    background:#F4F1E9;
+    border-radius:8px;
+    padding:8px 10px;
+    margin-top:8px;
+    line-height:1.55;
+  }
+  .help-text.show{display:block;}
+
+  .warn-box{
+    background:var(--warn-bg);
+    border:1px solid #E3BCB0;
+    color:var(--warn);
+    font-size:13px;font-weight:600;
+    padding:10px 12px;
+    border-radius:10px;
+    margin-top:14px;
+    display:none;
+  }
+  .warn-box.show{display:block;}
+
+  /* ===== Final result ===== */
+  .final-card{
+    background:linear-gradient(160deg, var(--seal-dark), var(--seal));
+    color:#fff;
+    border-radius:18px;
+    padding:26px 20px;
+    text-align:center;
+    box-shadow:0 10px 30px rgba(7,63,56,.35);
+    margin-bottom:16px;
+  }
+  .final-card .stamp{
+    width:64px;height:64px;border-radius:50%;
+    border:2px dashed rgba(255,255,255,.5);
+    display:flex;align-items:center;justify-content:center;
+    margin:0 auto 14px;
+  }
+  .final-card .stamp svg{width:28px;height:28px;stroke:#fff;}
+  .final-card .label{font-size:13px;opacity:.85;margin-bottom:4px;}
+  .final-card .amount{font-family:'Cairo';font-weight:800;font-size:30px;margin:0 0 18px;}
+  .final-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;
+    text-align:center;border-top:1px solid rgba(255,255,255,.25);
+    padding-top:16px;
+  }
+  .final-grid .cell .k{font-size:11.5px;opacity:.8;margin-bottom:3px;}
+  .final-grid .cell .v{font-family:'Cairo';font-weight:700;font-size:14.5px;}
+  .tbd-note{
+    font-size:11.5px;
+    background:rgba(255,255,255,.14);
+    border-radius:8px;
+    padding:8px 10px;
+    margin-top:16px;
+  }
+
+  /* ===== Action buttons ===== */
+  .actions{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:24px;}
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    padding:12px 10px;
+    border-radius:10px;
+    font-family:'IBM Plex Sans Arabic';font-weight:600;font-size:13.5px;
+    cursor:pointer;border:1.5px solid var(--line);
+    background:#fff;color:var(--ink);
+    transition:.15s;
+  }
+  .btn:hover{border-color:var(--seal);}
+  .btn.primary{background:var(--seal);border-color:var(--seal);color:#fff;}
+  .btn svg{width:16px;height:16px;}
+
+  .empty-hint{
+    text-align:center;color:var(--ink-soft);font-size:13.5px;
+    padding:26px 10px;
+  }
+
+  footer.note{
+    text-align:center;font-size:11.5px;color:var(--ink-soft);
+    padding:10px 20px 0;
+  }
+
+  @media(max-width:380px){
+    .final-card .amount{font-size:25px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="letterhead">
+  <div class="seal-mark">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 5.6L21 9l-4.5 4.2L17.6 20 12 16.8 6.4 20l1.1-6.8L3 9l6.4-1.4z"/></svg>
+  </div>
+  <h1>حاسبة ضريبة الدخل للقطاع الخاص العراقي</h1>
+  <p class="tag">احتساب تقريبي وفق القوانين النافذة — خطوة بخطوة</p>
+  <div class="disclaimer">
+    هذه الأداة للمساعدة والتوضيح فقط، ولا تُعد مرجعاً قانونياً أو مالياً رسمياً. الاحتساب النهائي يبقى من صلاحية الجهات المختصة.
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- Step 1: Wage -->
+  <div class="card">
+    <div class="step-label">
+      <div class="step-badge">١</div>
+      <h2>الأجر الشهري</h2>
+    </div>
+    <label class="field-label" for="wage">الأجر الشهري المثبت في دائرة الضمان الاجتماعي</label>
+    <div class="input-money">
+      <input type="number" id="wage" inputmode="numeric" placeholder="مثال: 1,000,000" min="0">
+    </div>
+    <p class="field-hint">أدخل الأجر الشهري المثبت في دائرة الضمان الاجتماعي والذي تستلمه من صاحب العمل.</p>
+    <p class="field-error" id="wageError">الحد الأدنى المقبول للأجر الشهري هو 350,000 دينار.</p>
+  </div>
+
+  <!-- Step 2: Allowances -->
+  <div class="card">
+    <div class="step-label">
+      <div class="step-badge">٢</div>
+      <h2>المخصصات الشهرية (اختياري)</h2>
+    </div>
+    <label class="field-label" for="allowances">قيمة المخصصات الشهرية</label>
+    <div class="input-money">
+      <input type="number" id="allowances" inputmode="numeric" value="0" min="0">
+    </div>
+    <p class="field-hint">إذا كنت تستلم مخصصات شهرية أدخل قيمتها، وإذا لم تكن لديك مخصصات فاترك الحقل (0).</p>
+  </div>
+
+  <!-- Step 3: Marital status -->
+  <div class="card">
+    <div class="step-label">
+      <div class="step-badge">٣</div>
+      <h2>الحالة الاجتماعية</h2>
+    </div>
+    <div class="choice-row">
+      <button type="button" class="choice-btn active" id="btnSingle" data-status="single">أعزب</button>
+      <button type="button" class="choice-btn" id="btnMarried" data-status="married">متزوج</button>
+    </div>
+    <div id="childrenField">
+      <label class="field-label" for="children">عدد الأطفال</label>
+      <input type="number" id="children" inputmode="numeric" value="0" min="0">
+    </div>
+  </div>
+
+  <!-- Ledger / results flow -->
+  <div class="card ledger-card" id="ledgerCard" style="display:none;">
+    <h3 class="ledger-title">مراحل الاحتساب</h3>
+    <p class="ledger-sub">كل خطوة توضح كيف تحوّل دخلك السنوي إلى الدخل الخاضع للضريبة</p>
+    <ol class="ledger" id="ledgerList"></ol>
+    <div class="warn-box" id="allowanceWarn">المخصصات تجاوزت الحد المسموح به قانوناً (30% من الأجر)، لذلك تم استبعاد الجزء الزائد من الخصم.</div>
+  </div>
+
+  <div class="empty-hint" id="emptyHint">أدخل الأجر الشهري لعرض خطوات الاحتساب</div>
+
+  <!-- Final result -->
+  <div class="final-card" id="finalCard" style="display:none;">
+    <div class="stamp">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    </div>
+    <div class="label">الدخل الخاضع للضريبة</div>
+    <div class="amount" id="taxableIncomeOut">0 دينار</div>
+    <div class="final-grid">
+      <div class="cell"><div class="k">إجمالي الدخل السنوي</div><div class="v" id="gAnnualIncome">—</div></div>
+      <div class="cell"><div class="k">مجموع السماحات</div><div class="v" id="gAllowancesSum">—</div></div>
+      <div class="cell"><div class="k">مجموع الخصومات</div><div class="v" id="gDeductionsSum">—</div></div>
+      <div class="cell"><div class="k">الضريبة الشهرية (تقديرية)</div><div class="v" id="gMonthlyTax">—</div></div>
+    </div>
+    <div class="tbd-note">⚠ معادلة احتساب مبلغ الضريبة السنوية لم تُدرج في هذا الإصدار بعد. سيتم إضافتها لاحقاً بحسب الشرائح الرسمية.</div>
+  </div>
+
+  <div class="actions" id="actionsRow" style="display:none;">
+    <button class="btn" id="btnReset">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+      إعادة تعيين
+    </button>
+    <button class="btn" id="btnCopy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+      نسخ النتائج
+    </button>
+    <button class="btn" id="btnPrint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+      طباعة PDF
+    </button>
+    <button class="btn primary" id="btnShare">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 3.9M15.4 6.6L8.6 10.5"/></svg>
+      مشاركة النتائج
+    </button>
+  </div>
+
+  <footer class="note">جميع الاحتسابات تقريبية ولأغراض التوضيح فقط · وفق قانون الضمان الاجتماعي رقم 18 لسنة 2023 وقوانين ضريبة الدخل النافذة</footer>
+</div>
+
+<script src="config.js"></script>
+<script src="tax.js"></script>
+<script>
+(function(){
+  const els = {
+    wage: document.getElementById('wage'),
+    wageError: document.getElementById('wageError'),
+    allowances: document.getElementById('allowances'),
+    btnSingle: document.getElementById('btnSingle'),
+    btnMarried: document.getElementById('btnMarried'),
+    childrenField: document.getElementById('childrenField'),
+    children: document.getElementById('children'),
+    ledgerCard: document.getElementById('ledgerCard'),
+    ledgerList: document.getElementById('ledgerList'),
+    allowanceWarn: document.getElementById('allowanceWarn'),
+    emptyHint: document.getElementById('emptyHint'),
+    finalCard: document.getElementById('finalCard'),
+    actionsRow: document.getElementById('actionsRow'),
+    taxableIncomeOut: document.getElementById('taxableIncomeOut'),
+    gAnnualIncome: document.getElementById('gAnnualIncome'),
+    gAllowancesSum: document.getElementById('gAllowancesSum'),
+    gDeductionsSum: document.getElementById('gDeductionsSum'),
+    gMonthlyTax: document.getElementById('gMonthlyTax'),
+  };
+
+  let maritalStatus = 'single';
+
+  function fmt(n){
+    n = Math.round(n);
+    return n.toLocaleString('en-US') + ' دينار';
+  }
+
+  els.btnSingle.addEventListener('click', () => setStatus('single'));
+  els.btnMarried.addEventListener('click', () => setStatus('married'));
+  function setStatus(status){
+    maritalStatus = status;
+    els.btnSingle.classList.toggle('active', status === 'single');
+    els.btnMarried.classList.toggle('active', status === 'married');
+    els.childrenField.style.display = status === 'married' ? 'block' : 'none';
+    calculate();
+  }
+
+  [els.wage, els.allowances, els.children].forEach(el => {
+    el.addEventListener('input', calculate);
+  });
+
+  function ledgerRow(label, value, opts){
+    opts = opts || {};
+    const li = document.createElement('li');
+    if(opts.deduct) li.classList.add('deduct');
+    if(opts.result) li.classList.add('result');
+
+    const row = document.createElement('div');
+    row.className = 'ledger-row';
+
+    const lbl = document.createElement('span');
+    lbl.className = 'lbl';
+    lbl.textContent = label;
+
+    if(opts.help){
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'help-toggle';
+      btn.textContent = '؟';
+      btn.addEventListener('click', () => {
+        helpEl.classList.toggle('show');
+      });
+      lbl.appendChild(btn);
+    }
+
+    const val = document.createElement('span');
+    val.className = 'val';
+    val.textContent = fmt(value);
+
+    row.appendChild(lbl);
+    row.appendChild(val);
+    li.appendChild(row);
+
+    let helpEl;
+    if(opts.help){
+      helpEl = document.createElement('div');
+      helpEl.className = 'help-text';
+      helpEl.textContent = opts.help;
+      li.appendChild(helpEl);
+    }
+
+    return li;
+  }
+
+  function calculate(){
+    const wage = parseFloat(els.wage.value) || 0;
+    const allowances = Math.max(parseFloat(els.allowances.value) || 0, 0);
+    const children = Math.max(parseInt(els.children.value) || 0, 0);
+
+    if(els.wage.value === ''){
+      els.ledgerCard.style.display = 'none';
+      els.finalCard.style.display = 'none';
+      els.actionsRow.style.display = 'none';
+      els.emptyHint.style.display = 'block';
+      els.wageError.classList.remove('show');
+      els.wage.classList.remove('error');
+      return;
+    }
+
+    if(wage < TAX_CONFIG.MIN_MONTHLY_WAGE){
+      els.wageError.classList.add('show');
+      els.wage.classList.add('error');
+      els.ledgerCard.style.display = 'none';
+      els.finalCard.style.display = 'none';
+      els.actionsRow.style.display = 'none';
+      els.emptyHint.style.display = 'none';
+      return;
+    }
+    els.wageError.classList.remove('show');
+    els.wage.classList.remove('error');
+    els.emptyHint.style.display = 'none';
+
+    // 1) الدخل الشهري والسنوي
+    const monthlyIncome = wage + allowances;
+    const annualIncome = monthlyIncome * 12;
+
+    // 2) سماح الحالة الاجتماعية
+    const maritalAllowance = maritalStatus === 'married'
+      ? TAX_CONFIG.MARRIED_ALLOWANCE_ANNUAL
+      : TAX_CONFIG.SINGLE_ALLOWANCE_ANNUAL;
+
+    // 3) سماح الأطفال
+    const childrenAllowance = maritalStatus === 'married'
+      ? children * TAX_CONFIG.CHILD_ALLOWANCE_ANNUAL
+      : 0;
+
+    // 4) السماح العام
+    const generalAllowance = TAX_CONFIG.GENERAL_ALLOWANCE_ANNUAL;
+
+    // 5) اشتراك الضمان الاجتماعي (بالسقف الشهري)
+    const ssBaseMonthly = Math.min(monthlyIncome, TAX_CONFIG.SOCIAL_SECURITY_WAGE_CAP_MONTHLY);
+    const ssMonthly = ssBaseMonthly * TAX_CONFIG.SOCIAL_SECURITY_RATE;
+    const ssAnnual = ssMonthly * 12;
+
+    // 6) خصم المخصصات (ضمن حد 30% من الأجر الشهري)
+    const maxDeductibleAllowanceMonthly = wage * TAX_CONFIG.MAX_DEDUCTIBLE_ALLOWANCE_RATIO;
+    const allowanceExceeds = allowances > maxDeductibleAllowanceMonthly;
+    const deductibleAllowanceMonthly = allowanceExceeds ? maxDeductibleAllowanceMonthly : allowances;
+    const allowanceDeductionAnnual = deductibleAllowanceMonthly * 12;
+
+    // الدخل الخاضع للضريبة
+    let running = annualIncome;
+    els.ledgerList.innerHTML = '';
+
+    els.ledgerList.appendChild(ledgerRow('الدخل السنوي', annualIncome, {
+      help: 'هو مجموع الدخل الذي تستلمه خلال سنة كاملة (الأجر الشهري + المخصصات) مضروباً في 12 شهراً.'
+    }));
+
+    running -= maritalAllowance;
+    els.ledgerList.appendChild(ledgerRow(
+      maritalStatus === 'married' ? 'سماح الحالة الاجتماعية (متزوج)' : 'سماح الحالة الاجتماعية (أعزب)',
+      maritalAllowance,
+      { deduct:true, help:'مبلغ يمنحه القانون لتخفيض الدخل الخاضع للضريبة بحسب الحالة الاجتماعية.' }
+    ));
+    els.ledgerList.appendChild(ledgerRow('المتبقي', running));
+
+    if(maritalStatus === 'married' && children > 0){
+      running -= childrenAllowance;
+      els.ledgerList.appendChild(ledgerRow('سماح الأطفال (' + children + ')', childrenAllowance, {
+        deduct:true, help:'يُمنح للمتزوج فقط، بواقع 200,000 دينار سنوياً عن كل طفل.'
+      }));
+      els.ledgerList.appendChild(ledgerRow('المتبقي', running));
+    }
+
+    running -= generalAllowance;
+    els.ledgerList.appendChild(ledgerRow('السماح القانوني العام', generalAllowance, {
+      deduct:true, help:'مبلغ ثابت يمنح لجميع المكلفين بواقع 1,000,000 دينار سنوياً.'
+    }));
+    els.ledgerList.appendChild(ledgerRow('المتبقي', running));
+
+    running -= ssAnnual;
+    els.ledgerList.appendChild(ledgerRow('اشتراك الضمان الاجتماعي', ssAnnual, {
+      deduct:true, help:'يُحتسب بنسبة 5% من الأجر + المخصصات شهرياً، على ألا يتجاوز وعاء الاحتساب 1,750,000 دينار شهرياً.'
+    }));
+    els.ledgerList.appendChild(ledgerRow('المتبقي', running));
+
+    running -= allowanceDeductionAnnual;
+    els.ledgerList.appendChild(ledgerRow('خصم المخصصات', allowanceDeductionAnnual, {
+      deduct:true, help:'تُخصم المخصصات الشهرية بالكامل إذا لم تتجاوز 30% من الأجر الشهري. أما الجزء الزائد عن هذه النسبة فلا يُخصم.'
+    }));
+
+    els.allowanceWarn.classList.toggle('show', allowanceExceeds);
+
+    running = Math.max(running, 0);
+    els.ledgerList.appendChild(ledgerRow('الدخل الخاضع للضريبة', running, { result:true }));
+
+    // احتساب الضريبة (مفصول في tax.js)
+    const taxResult = calculateAnnualTax(running);
+    els.ledgerList.appendChild(ledgerRow('احتساب الضريبة', taxResult.annualTax, {
+      result:true,
+      help: taxResult.implemented
+        ? 'الضريبة السنوية المستحقة بحسب معادلة الشرائح الضريبية النافذة.'
+        : 'معادلة الضريبة الرسمية لم تُدرج بعد في هذا الإصدار، وستُضاف لاحقاً.'
+    }));
+
+    els.ledgerCard.style.display = 'block';
+
+    // البطاقة النهائية
+    const allowancesSum = maritalAllowance + childrenAllowance + generalAllowance;
+    const deductionsSum = ssAnnual + allowanceDeductionAnnual;
+
+    els.taxableIncomeOut.textContent = fmt(running);
+    els.gAnnualIncome.textContent = fmt(annualIncome);
+    els.gAllowancesSum.textContent = fmt(allowancesSum);
+    els.gDeductionsSum.textContent = fmt(deductionsSum);
+    els.gMonthlyTax.textContent = taxResult.implemented ? fmt(taxResult.monthlyTax) : 'قيد الإعداد';
+
+    els.finalCard.style.display = 'block';
+    els.actionsRow.style.display = 'grid';
+
+    window._lastResult = { wage, allowances, maritalStatus, children, annualIncome, allowancesSum, deductionsSum, taxableIncome: running, taxResult };
+  }
+
+  document.getElementById('btnReset').addEventListener('click', () => {
+    els.wage.value = '';
+    els.allowances.value = '0';
+    els.children.value = '0';
+    setStatus('single');
+    calculate();
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+
+  document.getElementById('btnCopy').addEventListener('click', () => {
+    const r = window._lastResult;
+    if(!r) return;
+    const text = `حاسبة ضريبة الدخل للقطاع الخاص العراقي
+الأجر الشهري: ${fmt(r.wage)}
+المخصصات الشهرية: ${fmt(r.allowances)}
+الحالة الاجتماعية: ${r.maritalStatus === 'married' ? 'متزوج' : 'أعزب'}
+إجمالي الدخل السنوي: ${fmt(r.annualIncome)}
+مجموع السماحات: ${fmt(r.allowancesSum)}
+مجموع الخصومات: ${fmt(r.deductionsSum)}
+الدخل الخاضع للضريبة: ${fmt(r.taxableIncome)}
+الضريبة السنوية: ${r.taxResult.implemented ? fmt(r.taxResult.annualTax) : 'قيد الإعداد'}`;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('btnCopy');
+      const original = btn.innerHTML;
+      btn.textContent = 'تم النسخ ✓';
+      setTimeout(() => btn.innerHTML = original, 1500);
+    });
+  });
+
+  document.getElementById('btnPrint').addEventListener('click', () => window.print());
+
+  document.getElementById('btnShare').addEventListener('click', () => {
+    const r = window._lastResult;
+    if(!r) return;
+    const text = `الدخل الخاضع للضريبة: ${fmt(r.taxableIncome)} — حاسبة ضريبة الدخل للقطاع الخاص العراقي`;
+    if(navigator.share){
+      navigator.share({ title:'حاسبة ضريبة الدخل', text, url: location.href }).catch(()=>{});
+    } else {
+      navigator.clipboard.writeText(text + ' ' + location.href);
+      alert('تم نسخ رابط النتيجة');
+    }
+  });
+
+})();
+</script>
+</body>
+</html>
