@@ -104,7 +104,7 @@
   .field-hint{font-size:12.5px;color:var(--ink-soft);margin-top:6px;}
 
   .input-money{position:relative;}
-  input[type="number"]{
+  input[type="number"], input[type="text"]{
     width:100%;
     font-family:'IBM Plex Sans Arabic';
     font-size:17px;font-weight:600;
@@ -116,8 +116,8 @@
     outline:none;
     transition:border-color .15s;
   }
-  input[type="number"]:focus{border-color:var(--seal);}
-  input[type="number"].error{border-color:var(--warn);}
+  input[type="number"]:focus, input[type="text"]:focus{border-color:var(--seal);}
+  input[type="number"].error, input[type="text"].error{border-color:var(--warn);}
   .field-error{display:none;color:var(--warn);font-size:12.5px;margin-top:6px;font-weight:600;}
   .field-error.show{display:block;}
 
@@ -397,10 +397,22 @@
   <footer class="note">جميع الاحتسابات تقريبية ولأغراض التوضيح فقط · وفق قانون الضمان الاجتماعي رقم 18 لسنة 2023 وقوانين ضريبة الدخل النافذة</footer>
 </div>
 
-<script src="config.js"></script>
-<script src="tax.js"></script>
+<script src="config.js?v=2"></script>
+<script src="tax.js?v=2"></script>
 <script>
 (function(){
+  // فحص تحميل الملفات المساعدة (config.js / tax.js). إذا فُتح الملف مباشرة
+  // من الجهاز (file://) بدل الرابط المباشر (https)، أو كان هناك نسخة قديمة
+  // محفوظة في ذاكرة المتصفح المؤقتة، فقد لا تُحمَّل هذه الملفات — نعرض
+  // رسالة واضحة للمستخدم بدل فشل صامت.
+  if(typeof TAX_CONFIG === 'undefined' || typeof calculateAnnualTax !== 'function'){
+    const banner = document.createElement('div');
+    banner.style.cssText = 'max-width:640px;margin:16px auto;background:#F7E6E0;border:1px solid #E3BCB0;color:#A63B2A;font-size:13.5px;font-weight:600;padding:14px 16px;border-radius:10px;text-align:center;';
+    banner.textContent = 'تعذر تحميل ملفات الإعدادات (config.js / tax.js). تأكد من فتح الموقع عبر الرابط المباشر (https) وليس كملف محفوظ على الجهاز، أو أعد تحميل الصفحة بعد مسح ذاكرة التخزين المؤقت.';
+    document.querySelector('.wrap').prepend(banner);
+    return;
+  }
+
   const els = {
     wage: document.getElementById('wage'),
     wageError: document.getElementById('wageError'),
@@ -492,7 +504,9 @@
       btn.className = 'help-toggle';
       btn.textContent = '؟';
       btn.addEventListener('click', () => {
-        helpEl.classList.toggle('show');
+        const willShow = !helpEl.classList.contains('show');
+        document.querySelectorAll('.help-text.show').forEach(el => el.classList.remove('show'));
+        if(willShow) helpEl.classList.add('show');
       });
       lbl.appendChild(btn);
     }
