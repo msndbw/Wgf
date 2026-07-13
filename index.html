@@ -314,7 +314,7 @@
     </div>
     <label class="field-label" for="wage">الأجر الشهري المثبت في دائرة الضمان الاجتماعي</label>
     <div class="input-money">
-      <input type="number" id="wage" inputmode="numeric" placeholder="مثال: 1,000,000" min="0">
+      <input type="text" id="wage" inputmode="numeric" placeholder="مثال: 1,000,000" autocomplete="off">
     </div>
     <p class="field-hint">أدخل الأجر الشهري المثبت في دائرة الضمان الاجتماعي والذي تستلمه من صاحب العمل.</p>
     <p class="field-error" id="wageError">الحد الأدنى المقبول للأجر الشهري هو 350,000 دينار.</p>
@@ -328,7 +328,7 @@
     </div>
     <label class="field-label" for="allowances">قيمة المخصصات الشهرية</label>
     <div class="input-money">
-      <input type="number" id="allowances" inputmode="numeric" value="0" min="0">
+      <input type="text" id="allowances" inputmode="numeric" value="0" autocomplete="off">
     </div>
     <p class="field-hint">إذا كنت تستلم مخصصات شهرية أدخل قيمتها، وإذا لم تكن لديك مخصصات فاترك الحقل (0).</p>
   </div>
@@ -370,9 +370,9 @@
       <div class="cell"><div class="k">إجمالي الدخل السنوي</div><div class="v" id="gAnnualIncome">—</div></div>
       <div class="cell"><div class="k">مجموع السماحات</div><div class="v" id="gAllowancesSum">—</div></div>
       <div class="cell"><div class="k">مجموع الخصومات</div><div class="v" id="gDeductionsSum">—</div></div>
-      <div class="cell"><div class="k">الضريبة الشهرية (تقديرية)</div><div class="v" id="gMonthlyTax">—</div></div>
+      <div class="cell"><div class="k">الضريبة السنوية</div><div class="v" id="gAnnualTax">—</div></div>
+      <div class="cell"><div class="k">الضريبة الشهرية المستقطعة</div><div class="v" id="gMonthlyTax">—</div></div>
     </div>
-    <div class="tbd-note">⚠ معادلة احتساب مبلغ الضريبة السنوية لم تُدرج في هذا الإصدار بعد. سيتم إضافتها لاحقاً بحسب الشرائح الرسمية.</div>
   </div>
 
   <div class="actions" id="actionsRow" style="display:none;">
@@ -419,6 +419,7 @@
     gAnnualIncome: document.getElementById('gAnnualIncome'),
     gAllowancesSum: document.getElementById('gAllowancesSum'),
     gDeductionsSum: document.getElementById('gDeductionsSum'),
+    gAnnualTax: document.getElementById('gAnnualTax'),
     gMonthlyTax: document.getElementById('gMonthlyTax'),
   };
 
@@ -427,6 +428,32 @@
   function fmt(n){
     n = Math.round(n);
     return n.toLocaleString('en-US') + ' دينار';
+  }
+
+  // يحوّل قيمة حقل نصي (قد تحوي فواصل) إلى رقم صافٍ
+  function parseNum(el){
+    return parseFloat(String(el.value || '').replace(/,/g, '')) || 0;
+  }
+
+  // يضيف الفاصل تلقائياً أثناء الكتابة في حقل الأجر/المخصصات، مع الحفاظ على موضع المؤشر
+  function attachThousandsFormatting(el){
+    el.addEventListener('input', () => {
+      const cursorPos = el.selectionStart;
+      const digitsBeforeCursor = el.value.slice(0, cursorPos).replace(/[^\d]/g, '').length;
+
+      let digits = el.value.replace(/[^\d]/g, '');
+      digits = digits.replace(/^0+(?=\d)/, '');
+
+      const formatted = digits === '' ? '' : Number(digits).toLocaleString('en-US');
+      el.value = formatted;
+
+      let pos = 0, seen = 0;
+      while(pos < formatted.length && seen < digitsBeforeCursor){
+        if(/\d/.test(formatted[pos])) seen++;
+        pos++;
+      }
+      el.setSelectionRange(pos, pos);
+    });
   }
 
   els.btnSingle.addEventListener('click', () => setStatus('single'));
@@ -438,6 +465,9 @@
     els.childrenField.style.display = status === 'married' ? 'block' : 'none';
     calculate();
   }
+
+  attachThousandsFormatting(els.wage);
+  attachThousandsFormatting(els.allowances);
 
   [els.wage, els.allowances, els.children].forEach(el => {
     el.addEventListener('input', calculate);
@@ -487,8 +517,8 @@
   }
 
   function calculate(){
-    const wage = parseFloat(els.wage.value) || 0;
-    const allowances = Math.max(parseFloat(els.allowances.value) || 0, 0);
+    const wage = parseNum(els.wage);
+    const allowances = Math.max(parseNum(els.allowances), 0);
     const children = Math.max(parseInt(els.children.value) || 0, 0);
 
     if(els.wage.value === ''){
@@ -590,11 +620,23 @@
 
     // احتساب الضريبة (مفصول في tax.js)
     const taxResult = calculateAnnualTax(running);
-    els.ledgerList.appendChild(ledgerRow('احتساب الضريبة', taxResult.annualTax, {
+
+    // سادساً: إضافة المبلغ الثابت قبل احتساب الضريبة
+    els.ledgerList.appendChild(ledgerRow('المبلغ الثابت المضاف', taxResult.fixedAmount, {
+      help: 'يُضاف مبلغ ثابت قدره 70,000 دينار إلى الدخل الخاضع للضريبة بعد خصم جميع السماحات والخصومات القانونية.'
+    }));
+    els.ledgerList.appendChild(ledgerRow('المبلغ المعتمد لاحتساب الضريبة', taxResult.adjustedTaxableIncome, { result:true }));
+
+    // سابعاً: الضريبة السنوية
+    els.ledgerList.appendChild(ledgerRow('الضريبة السنوية (15%)', taxResult.annualTax, {
       result:true,
-      help: taxResult.implemented
-        ? 'الضريبة السنوية المستحقة بحسب معادلة الشرائح الضريبية النافذة.'
-        : 'معادلة الضريبة الرسمية لم تُدرج بعد في هذا الإصدار، وستُضاف لاحقاً.'
+      help: 'تُحتسب الضريبة السنوية بنسبة 15% من المبلغ المعتمد بعد إضافة المبلغ الثابت.'
+    }));
+
+    // ثامناً: الضريبة الشهرية
+    els.ledgerList.appendChild(ledgerRow('الضريبة الشهرية المستقطعة', taxResult.monthlyTax, {
+      result:true,
+      help: 'تُقسّم الضريبة السنوية على 12 شهراً لمعرفة مقدار الضريبة المستقطعة شهرياً.'
     }));
 
     els.ledgerCard.style.display = 'block';
@@ -607,7 +649,8 @@
     els.gAnnualIncome.textContent = fmt(annualIncome);
     els.gAllowancesSum.textContent = fmt(allowancesSum);
     els.gDeductionsSum.textContent = fmt(deductionsSum);
-    els.gMonthlyTax.textContent = taxResult.implemented ? fmt(taxResult.monthlyTax) : 'قيد الإعداد';
+    els.gAnnualTax.textContent = fmt(taxResult.annualTax);
+    els.gMonthlyTax.textContent = fmt(taxResult.monthlyTax);
 
     els.finalCard.style.display = 'block';
     els.actionsRow.style.display = 'grid';
@@ -635,7 +678,10 @@
 مجموع السماحات: ${fmt(r.allowancesSum)}
 مجموع الخصومات: ${fmt(r.deductionsSum)}
 الدخل الخاضع للضريبة: ${fmt(r.taxableIncome)}
-الضريبة السنوية: ${r.taxResult.implemented ? fmt(r.taxResult.annualTax) : 'قيد الإعداد'}`;
+المبلغ الثابت المضاف: ${fmt(r.taxResult.fixedAmount)}
+المبلغ المعتمد لاحتساب الضريبة: ${fmt(r.taxResult.adjustedTaxableIncome)}
+الضريبة السنوية: ${fmt(r.taxResult.annualTax)}
+الضريبة الشهرية المستقطعة: ${fmt(r.taxResult.monthlyTax)}`;
     navigator.clipboard.writeText(text).then(() => {
       const btn = document.getElementById('btnCopy');
       const original = btn.innerHTML;
